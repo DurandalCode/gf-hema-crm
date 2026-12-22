@@ -3,5 +3,5 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY hemacrm ./hemacrm
 RUN pip install --no-cache-dir .
-ENV HEMA_DB=/data/hema.db PYTHONUNBUFFERED=1
+ENV HEMA_DB=/data/hema.db ADMIN_HOST=0.0.0.0 PYTHONUNBUFFERED=1
 CMD ["python", "-m", "hemacrm", "run"]

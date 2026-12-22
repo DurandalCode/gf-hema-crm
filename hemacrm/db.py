@@ -67,6 +67,12 @@ CREATE TABLE IF NOT EXISTS payments (
     comment TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS packages (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    paid INTEGER NOT NULL CHECK (paid > 0),
+    credited INTEGER NOT NULL CHECK (credited > 0)
+);
 """
 
 
@@ -83,6 +89,18 @@ class DB:
         self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self):
+        columns = {r["name"] for r in self._all("PRAGMA table_info(payments)")}
+        if "nonce" not in columns:
+            self.conn.execute("ALTER TABLE payments ADD COLUMN nonce TEXT")
+        self.conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS payments_nonce ON payments (nonce)"
+        )
+
+    def close(self):
+        self.conn.close()
 
     @contextmanager
     def tx(self):
@@ -147,6 +165,9 @@ class DB:
         cur = self.conn.execute("INSERT INTO people (name) VALUES (?)", (name,))
         return self.person(cur.lastrowid)
 
+    def rename_person(self, person_id, name):
+        self.conn.execute("UPDATE people SET name = ? WHERE id = ?", (name, person_id))
+
     # тренировки
 
     def training(self, training_id):
@@ -180,6 +201,15 @@ class DB:
             (training_id,),
         )
         return cur.rowcount > 0
+
+    def restore(self, training_id, now):
+        """Возвращает отменённую тренировку."""
+        self.conn.execute(
+            "UPDATE trainings SET rev = rev + 1, "
+            "status = CASE WHEN closes_at <= ? THEN 'closed' ELSE 'open' END "
+            "WHERE id = ? AND status = 'cancelled'",
+            (now, training_id),
+        )
 
     def unsynced_trainings(self):
         return self._all(
@@ -229,20 +259,67 @@ class DB:
         )
         return [r["name"] for r in rows]
 
+    def roster(self, training_id):
+        """Все люди с отметкой на тренировке: going = 1, 0 или None."""
+        return self._all(
+            "SELECT p.id, p.name, v.going FROM people p "
+            "LEFT JOIN votes v ON v.person_id = p.id AND v.training_id = ? "
+            "ORDER BY p.name",
+            training_id,
+        )
+
     # деньги
 
-    def add_payment(self, person_id, paid, credited=None, comment=""):
+    def add_payment(self, person_id, paid, credited=None, comment="", nonce=None):
+        """Записывает платёж. Повтор с тем же nonce (двойное нажатие) не пройдёт."""
         self.conn.execute(
-            "INSERT INTO payments (person_id, paid, credited, comment, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO payments "
+            "(person_id, paid, credited, comment, created_at, nonce) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (nonce) DO NOTHING",
             (
                 person_id,
                 paid,
                 paid if credited is None else credited,
                 comment,
                 int(time.time()),
+                nonce,
             ),
         )
+
+    def delete_payment(self, person_id, payment_id):
+        self.conn.execute(
+            "DELETE FROM payments WHERE id = ? AND person_id = ?",
+            (payment_id, person_id),
+        )
+
+    def payments(self, person_id):
+        return self._all(
+            "SELECT * FROM payments WHERE person_id = ? ORDER BY created_at DESC, id DESC",
+            person_id,
+        )
+
+    def charges(self, person_id):
+        return self._all(
+            "SELECT t.* FROM trainings t JOIN votes v ON v.training_id = t.id "
+            "WHERE v.person_id = ? AND v.going = 1 AND t.status = 'closed' "
+            "ORDER BY t.starts_at DESC",
+            person_id,
+        )
+
+    def packages(self):
+        return self._all("SELECT * FROM packages ORDER BY paid")
+
+    def package(self, package_id):
+        return self._one("SELECT * FROM packages WHERE id = ?", package_id)
+
+    def add_package(self, name, paid, credited):
+        self.conn.execute(
+            "INSERT INTO packages (name, paid, credited) VALUES (?, ?, ?)",
+            (name, paid, credited),
+        )
+
+    def remove_package(self, package_id):
+        self.conn.execute("DELETE FROM packages WHERE id = ?", (package_id,))
 
     def balances(self):
         """Все люди с балансом, должники сверху."""

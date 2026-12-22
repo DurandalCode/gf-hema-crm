@@ -2,6 +2,9 @@ services:
   bot:
     build: .
     env_file: .env
+    ports:
+      # Только с самого сервера. Наружу открывать через HTTPS-прокси.
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/data
     restart: unless-stopped

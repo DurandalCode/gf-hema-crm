@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ t.starts_at|when }}{% endblock %}
+{% block body %}
+<h1>{{ t.starts_at|when }}</h1>
+<p class="muted">{{ status[t.status] }} · {{ t.price|money }}</p>
+{% macro person(p, going, label) %}
+<li class="row">
+<span class="name">{{ p.name }}</span>
+<form method="post" action="{{ url_for('mark', training_id=t.id) }}">
+<input type="hidden" name="person" value="{{ p.id }}">
+<button name="going" value="{{ going }}" class="small" aria-label="{{ label }}: {{ p.name }}">{{ label }}</button>
+</form>
+</li>
+{% endmacro %}
+{% if t.status == 'cancelled' %}
+<p>Деньги за неё ни с кого не списаны.</p>
+<form method="post" action="{{ url_for('restore', training_id=t.id) }}"><button>Вернуть треню</button></form>
+{% else %}
+<h2>Идут: {{ going|length }}</h2>
+{% if going %}<ul class="list">{% for p in going %}{{ person(p, 0, 'Убрать') }}{% endfor %}</ul>
+{% else %}<p>Пока никого.</p>{% endif %}
+{% if others %}
+<h2>Остальные</h2>
+<ul class="list">{% for p in others %}{{ person(p, 1, 'Добавить') }}{% endfor %}</ul>
+{% endif %}
+<details>
+<summary>Добавить гостя</summary>
+<form method="post" action="{{ url_for('guest', training_id=t.id) }}" class="stack">
+<label>Имя <input name="name" maxlength="60" required></label>
+<button>Добавить в список</button>
+</form>
+</details>
+<form method="post" action="{{ url_for('cancel', training_id=t.id) }}" data-confirm="Отменить треню? Списания вернутся всем." class="danger-zone">
+<button class="danger">Отменить треню</button>
+</form>
+{% endif %}
+{% endblock %}
