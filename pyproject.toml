@@ -1,0 +1,19 @@
+[project]
+name = "hemacrm"
+version = "0.1.0"
+description = "Микро-CRM для тренировок: запись через бота ВК и учёт оплат"
+requires-python = ">=3.12"
+dependencies = ["requests>=2.32", "tzdata"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["hemacrm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
