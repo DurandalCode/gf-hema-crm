@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block body %}
+<h1>{{ person.name }}</h1>
+<p class="balance{{ ' debt' if balance < 0 else ' plus' if balance > 0 }}">{{ balance|money }}</p>
+<p class="muted">{% if balance < 0 %}долг{% elif balance > 0 %}предоплата{% else %}в расчёте{% endif %}
+{% if person.vk_id %}· <a href="https://vk.com/id{{ person.vk_id }}" rel="noreferrer">страница ВК</a>{% endif %}</p>
+
+<h2>Оплата</h2>
+<form method="post" action="{{ url_for('pay', person_id=person.id) }}" class="quick">
+<input type="hidden" name="nonce" value="{{ nonce }}">
+{% for label, amount in quick %}
+<button name="quick" value="{{ amount }}"{% if loop.first %} class="primary"{% endif %}>{{ label }}<b>{{ amount|money }}</b></button>
+{% endfor %}
+{% for p in packages %}
+<button name="package" value="{{ p.id }}">{{ p.name }}<b>{{ p.paid|money }}</b></button>
+{% endfor %}
+</form>
+<form method="post" action="{{ url_for('pay', person_id=person.id) }}" class="stack">
+<input type="hidden" name="nonce" value="{{ nonce }}">
+<label>Другая сумма, ₽ <input name="amount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required></label>
+<label>Комментарий <input name="comment" maxlength="200" autocomplete="off"></label>
+<div class="pair">
+<button name="action" value="pay">Зачислить</button>
+<button name="action" value="charge" class="quiet">Списать</button>
+</div>
+</form>
+
+{% if payments %}
+<h2>Платежи</h2>
+<ul class="list">
+{% for p in payments %}
+<li class="row">
+<span class="name">{{ p.created_at|when('%d.%m.%Y') }}{% if p.comment %}<small>{{ p.comment }}</small>{% endif %}{% if p.paid != p.credited %}<small>внесено {{ p.paid|money }}</small>{% endif %}</span>
+<span class="sum">{{ p.credited|money }}</span>
+<form method="post" action="{{ url_for('payment_delete', person_id=person.id, payment_id=p.id) }}" data-confirm="Удалить запись на {{ p.credited|money }}?">
+<button class="icon" aria-label="Удалить запись">✕</button>
+</form>
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{% if charges %}
+<h2>Трени</h2>
+<ul class="list">
+{% for t in charges %}
+<li><a class="row" href="{{ url_for('training', training_id=t.id) }}"><span class="name">{{ t.starts_at|when }}</span><span class="sum">{{ (-t.price)|money }}</span></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<details>
+<summary>Переименовать</summary>
+<form method="post" action="{{ url_for('rename', person_id=person.id) }}" class="stack">
+<label>Имя <input name="name" value="{{ person.name }}" maxlength="60" required></label>
+<button>Сохранить</button>
+</form>
+</details>
+{% endblock %}

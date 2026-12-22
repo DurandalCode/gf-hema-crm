@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block body %}
+<h1>Настройки</h1>
+<h2>Расписание</h2>
+{% if slots %}
+<ul class="list">
+{% for s in slots %}
+<li class="row"><span class="name">{{ days[s.weekday] }} {{ s.time }}</span>
+<form method="post" action="{{ url_for('slot_delete', slot_id=s.id) }}" data-confirm="Убрать {{ days[s.weekday] }} {{ s.time }} из расписания?"><button class="icon" aria-label="Убрать {{ days[s.weekday] }} {{ s.time }}">✕</button></form></li>
+{% endfor %}
+</ul>
+{% endif %}
+<form method="post" action="{{ url_for('slot_add') }}" class="inline">
+<label>День <select name="day">{% for d in days %}<option value="{{ loop.index0 }}">{{ d }}</option>{% endfor %}</select></label>
+<label>Время <input type="time" name="time" value="19:00" required></label>
+<button>Добавить</button>
+</form>
+
+<h2>Общее</h2>
+<form method="post" class="stack">
+{% for key, label, value in fields %}
+<label>{{ label }} <input name="{{ key }}" value="{{ value }}"{% if key != 'timezone' %} inputmode="numeric"{% endif %} autocomplete="off"></label>
+{% endfor %}
+<p class="muted">Новая цена действует для трен, которые бот ещё не запостил.</p>
+<button class="primary">Сохранить</button>
+</form>
+
+<h2>Пакеты</h2>
+{% if packages %}
+<ul class="list">
+{% for p in packages %}
+<li class="row"><span class="name">{{ p.name }}<small>платит {{ p.paid|money }}, зачисляем {{ p.credited|money }}</small></span>
+<form method="post" action="{{ url_for('package_delete', package_id=p.id) }}" data-confirm="Удалить пакет «{{ p.name }}»?"><button class="icon" aria-label="Удалить пакет {{ p.name }}">✕</button></form></li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="muted">Пакетов нет. Добавь, если за несколько трен сразу будет скидка.</p>
+{% endif %}
+<details>
+<summary>Добавить пакет</summary>
+<form method="post" action="{{ url_for('package_add') }}" class="stack">
+<label>Название <input name="name" placeholder="4 трени" maxlength="60" required></label>
+<label>Платит, ₽ <input name="paid" inputmode="numeric" required></label>
+<label>Зачислить на баланс, ₽ <input name="credited" inputmode="numeric" required></label>
+<button>Добавить</button>
+</form>
+</details>
+<form method="post" action="{{ url_for('logout') }}" class="danger-zone"><button class="quiet">Выйти</button></form>
+{% endblock %}

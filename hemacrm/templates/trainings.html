@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Трени{% endblock %}
+{% block body %}
+<h1>Трени</h1>
+{% if trainings %}
+<ul class="list">
+{% for t, count in trainings %}
+<li><a class="row" href="{{ url_for('training', training_id=t.id) }}">
+<span class="name">{{ t.starts_at|when }}<small>{{ status[t.status] }}</small></span>
+<span class="sum">{{ count }} чел.</span>
+</a></li>
+{% endfor %}
+</ul>
+{% else %}
+<p>Пока пусто. Тренировка появится, когда бот запостит её по расписанию.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Люди{% endblock %}
+{% block body %}
+<h1>Люди</h1>
+<p class="muted">{% if debt %}Всего должны {{ debt|money }}{% else %}Долгов нет{% endif %}</p>
+{% if people %}
+<ul class="list">
+{% for p in people %}
+<li><a class="row" href="{{ url_for('person', person_id=p.id) }}">
+<span class="name">{{ p.name }}</span>
+<span class="sum{{ ' debt' if p.balance < 0 else ' plus' if p.balance > 0 }}">{{ p.balance|money }}</span>
+</a></li>
+{% endfor %}
+</ul>
+{% else %}
+<p>Пока никого. Люди появятся сами, когда нажмут кнопку под постом бота.</p>
+{% endif %}
+<details>
+<summary>Добавить человека без ВК</summary>
+<form method="post" action="{{ url_for('person_add') }}" class="stack">
+<label>Имя <input name="name" maxlength="60" required></label>
+<button>Добавить</button>
+</form>
+</details>
+{% endblock %}

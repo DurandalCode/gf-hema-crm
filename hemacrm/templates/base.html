@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Трени{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.png') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<main>
+{% for category, text in get_flashed_messages(with_categories=true) %}
+<p class="flash {{ category }}" role="status">{{ text }}</p>
+{% endfor %}
+{% block body %}{% endblock %}
+</main>
+{% if session.ok %}
+<nav>
+{% for path, label in [('/', 'Люди'), ('/trainings', 'Трени'), ('/settings', 'Настройки')] %}
+{% set here = request.path == path or (path != '/' and request.path.startswith(path)) or (path == '/' and request.path.startswith('/people')) %}
+<a href="{{ path }}"{% if here %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>
+{% endif %}
+</body>
+</html>
